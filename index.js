@@ -1,166 +1,222 @@
+
 import express from "express";
-import dotenv from "dotenv/config";
+import "dotenv/config";
 import mongoose from "mongoose";
 
-// instantiate express
+// Instantiate Express
 const app = express();
 
-// config ejs
+const PORT = 4000;
+
+
+// Configure EJS
 app.set("view engine", "ejs");
 
-// Serve static files from the "public" directory
+
+// Serve static files from public folder
 app.use(express.static("public"));
+
+
+// Parse HTML form data
 app.use(express.urlencoded({ extended: true }));
 
+
+// Todo Schema
 const todoSchema = new mongoose.Schema({
-  title: {
-    type: String,
-    required: true,
-    trim: true,
-  },
-  description: {
-    type: String,
-    default: "",
-    trim: true,
-  },
-  date: {
-    type: Date,
-    default: Date.now,
-  },
+
+    title: {
+        type: String,
+        required: true,
+        trim: true,
+    },
+
+    description: {
+        type: String,
+        default: "",
+        trim: true,
+    },
+
+    date: {
+        type: Date,
+        default: Date.now,
+    },
+
 });
 
+
+// Create Todo Model
 const Todo = mongoose.model("Todo", todoSchema);
 
-// const todos = [
-//   {
-//     _id: "1",
-//     title: "Some title",
-//     description: "Some description",
-//     date: new Date().toLocaleDateString(),
-//   },
-//   {
-//     _id: "2",
-//     title: "Some title",
-//     description: "Some description",
-//     date: new Date().toLocaleDateString(),
-//   },
-//   {
-//     _id: "3",
-//     title: "Some title",
-//     description: "Some description",
-//     date: new Date().toLocaleDateString(),
-//   },
-//   {
-//     _id: "4",
-//     title: "Some title",
-//     description: "Some description",
-//     date: new Date().toLocaleDateString(),
-//   },
-//   {
-//     _id: "5",
-//     title: "Some title",
-//     description: "Some description",
-//     date: new Date().toLocaleDateString(),
-//   },
-// ];
 
-// // api endpoints
-// app.get("/", (req, res) => {
-//   res.render("home", { todos });
-// });
+// =====================================
+// 1. READ ALL TODOS
+// =====================================
 
-// app.post("/todo/:id", (req, res) => {
-//   // console.log(req.params.id);
-//   // console.log(req.body)
-
-//   const todo = todos.find((t) => t._id === req.params.id);
-
-//   todo.title = req.body.title?.trim();
-//   todo.description = req.body.description?.trim();
-
-//   res.redirect("/");
-// });
-
-// app.delete("/todo/:id", (req, res) => {
-//   console.log(req.params.id);
-//   const index = todos.findIndex((todo) => todo._id === req.params.id);
-
-//   if (index !== -1) {
-//     todos.splice(index, 1);
-//   }
-//   res.status(200).json({ success: true });
-// });
-
-
-
-// app.get("/", async (req, res) => {
-//   // const makeTodo = {title: "I am todo", description: "I am description"}
-//   // await Todo.create(makeTodo);
-//   const todos = await Todo.find();
-//   res.render("home", {todos})
-// })
-
-// 1. Read All
-
-// api endpoints
 app.get("/", async (req, res) => {
-  const todos = await Todo.find();
-  res.render("home", { todos });
+
+    try {
+
+        const todos = await Todo.find().sort({ date: -1 });
+
+        res.render("home", { todos });
+
+    } catch (error) {
+
+        console.error("Error fetching todos:", error);
+
+        res.status(500).send("Unable to retrieve todos.");
+
+    }
+
 });
 
-app.get("/create", async (req, res) => {
-  const todo = {
-    title: req.body.title,
-    description: "somedescription....",
-  };
 
-  await Todo.create(todo);
-  res.json("todo created");
-}); 
+// =====================================
+// 2. CREATE TODO
+// =====================================
 
-
-
-// 2. Create
 app.post("/todo", async (req, res) => {
-  await Todo.create({
-    title: req.body.title?.trim(),
-    description: req.body.description?.trim(),
-  });
-  res.redirect("/");
+
+    try {
+
+        const title = req.body.title?.trim();
+
+        const description = req.body.description?.trim() || "";
+
+        // Validate title
+        if (!title) {
+
+            return res.status(400).send("Todo title is required.");
+
+        }
+
+        // Create and save todo in MongoDB
+        await Todo.create({
+
+            title: title,
+
+            description: description,
+
+        });
+
+        // Redirect to homepage
+        res.redirect("/");
+
+    } catch (error) {
+
+        console.error("Error creating todo:", error);
+
+        res.status(500).send("Unable to create todo.");
+
+    }
+
 });
 
-// Update Todo
+
+// =====================================
+// 3. UPDATE TODO
+// =====================================
+
 app.post("/todo/:id", async (req, res) => {
-  try {
-    await Todo.findByIdAndUpdate(req.params.id, {
-      title: req.body.title?.trim(),
-      description: req.body.description?.trim(),
-    });
-    res.redirect("/");
-  } catch (err) {
-    console.error(err);
-    res.status(500).send("Error updating todo");
-  }
+
+    try {
+
+        const title = req.body.title?.trim();
+
+        const description = req.body.description?.trim() || "";
+
+        if (!title) {
+
+            return res.status(400).send("Todo title is required.");
+
+        }
+
+        await Todo.findByIdAndUpdate(
+
+            req.params.id,
+
+            {
+                title: title,
+                description: description,
+            },
+
+            {
+                runValidators: true,
+            }
+
+        );
+
+        res.redirect("/");
+
+    } catch (error) {
+
+        console.error("Error updating todo:", error);
+
+        res.status(500).send("Unable to update todo.");
+
+    }
+
 });
 
-// Delete Todo
+
+// =====================================
+// 4. DELETE TODO
+// =====================================
+
 app.delete("/todo/:id", async (req, res) => {
-  try {
-    await Todo.findByIdAndDelete(req.params.id);
-    res.status(200).json({ success: true });
-  } catch (err) {
-    console.error(err);
-    res.status(500).json({ success: false });
-  }
+
+    try {
+
+        await Todo.findByIdAndDelete(req.params.id);
+
+        res.status(200).json({
+
+            success: true,
+
+        });
+
+    } catch (error) {
+
+        console.error("Error deleting todo:", error);
+
+        res.status(500).json({
+
+            success: false,
+
+        });
+
+    }
+
 });
+
+
+// =====================================
+// CONNECT TO MONGODB AND START SERVER
+// =====================================
 
 mongoose
-  .connect(process.env.MONGO_URI)
-  .then(() => {
-    console.log("connected to database");
 
-    app.listen(4000, () =>
-      console.log(`Server is running at http://localhost:4000`),
-    );
-  })
-  .catch((e) => console.error(`${e}: error while connecting to database`));
+    .connect(process.env.MONGO_URI)
+
+    .then(() => {
+
+        console.log("Connected to MongoDB successfully.");
+
+        app.listen(PORT, () => {
+
+            console.log(
+                `Server is running at http://localhost:${PORT}`
+            );
+
+        });
+
+    })
+
+    .catch((error) => {
+
+        console.error(
+            "Error connecting to MongoDB:",
+            error
+        );
+
+    });

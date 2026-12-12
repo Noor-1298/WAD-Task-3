@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -7,53 +8,310 @@
     <link rel="stylesheet" href="/global.css">
 </head>
 <body>
+
     <%- include('partials/navbar') %>
-    <div class="todo-container" >
-        <% todos.forEach(t => { %>
-        <div class="todo">
-            <h3><%= t.title%></h3>
-            <p><%= t.description %></p>
-            <p><%= t.date %></p>
-            <button onclick='update(<%- JSON.stringify(t) %>)' >Edit</button>
-            <button onclick="remove('<%= t._id %>')" >Remove</button>
+
+    <!-- Add Todo and Search Section -->
+    <div class="todo-controls">
+
+        <!-- Insert Todo Form -->
+        <div class="add-todo">
+            <h2>Add New Todo</h2>
+
+            <form action="/todo" method="POST">
+
+                <input
+                    type="text"
+                    name="title"
+                    placeholder="Enter todo title"
+                    required
+                >
+
+                <textarea
+                    name="description"
+                    placeholder="Enter todo description"
+                    rows="4"
+                ></textarea>
+
+                <button type="submit">Add Todo</button>
+
+            </form>
         </div>
-        <% }) %>
+
+
+        <!-- Search Todos -->
+        <div class="search-todos">
+
+            <h2>Search Todos</h2>
+
+            <input
+                type="text"
+                id="searchInput"
+                placeholder="Search by title or description..."
+            >
+
+        </div>
+
     </div>
 
+
+    <!-- Display Todos -->
+    <div class="todo-container">
+
+        <% todos.forEach(t => { %>
+
+            <div class="todo">
+
+                <h3><%= t.title %></h3>
+
+                <p><%= t.description %></p>
+
+                <p><%= new Date(t.date).toLocaleString() %></p>
+
+                <button
+                    type="button"
+                    class="edit-btn"
+                    data-id="<%= t._id %>"
+                    data-title="<%= t.title %>"
+                    data-description="<%= t.description %>"
+                    data-date="<%= t.date %>"
+                >
+                    Edit
+                </button>
+
+                <button
+                    type="button"
+                    class="remove-btn"
+                    data-id="<%= t._id %>"
+                >
+                    Remove
+                </button>
+
+            </div>
+
+        <% }) %>
+
+        <p id="noResults" style="display: none;">
+            No matching todos found.
+        </p>
+
+    </div>
+
+
+    <!-- Update Todo Container -->
     <div class="update-todo">
     </div>
-    
+
+
     <script>
-        const updateTodoContainer = document.querySelector(".update-todo");
 
-        function update({_id, title, description, date}) {
-            console.log(_id, title, description, date);
-            const formHtml = `
-                <form action="/todo/${_id}" method="post">
-                    <input type="text" name="title" value="${title}" placeholder="title">
-                    <textarea type="text" name="description" placeholder="description" rows="5" cols="40">${description}</textarea>
-                    <p>${date}</p>
-                    <input type="submit" value="Update">
-                </form>
-                <button onclick="closeUpdateBox()">Close</button>
-                `;
-            updateTodoContainer.innerHTML = formHtml;
+        // Select update container
+        const updateTodoContainer =
+            document.querySelector(".update-todo");
+
+
+        // EDIT TODO
+        function updateTodo(button) {
+
+            const id = button.dataset.id;
+            const title = button.dataset.title;
+            const description = button.dataset.description;
+            const date = button.dataset.date;
+
+            // Create update form
+            const form = document.createElement("form");
+
+            form.action = `/todo/${id}`;
+            form.method = "POST";
+
+
+            // Title input
+            const titleInput = document.createElement("input");
+
+            titleInput.type = "text";
+            titleInput.name = "title";
+            titleInput.value = title;
+            titleInput.placeholder = "Title";
+            titleInput.required = true;
+
+
+            // Description textarea
+            const descriptionInput =
+                document.createElement("textarea");
+
+            descriptionInput.name = "description";
+            descriptionInput.value = description;
+            descriptionInput.placeholder = "Description";
+            descriptionInput.rows = 5;
+
+
+            // Date display
+            const dateDisplay = document.createElement("p");
+
+            dateDisplay.textContent =
+                new Date(date).toLocaleString();
+
+
+            // Update button
+            const submitButton = document.createElement("button");
+
+            submitButton.type = "submit";
+            submitButton.textContent = "Update";
+
+
+            // Append elements to form
+            form.appendChild(titleInput);
+            form.appendChild(descriptionInput);
+            form.appendChild(dateDisplay);
+            form.appendChild(submitButton);
+
+
+            // Close button
+            const closeButton = document.createElement("button");
+
+            closeButton.type = "button";
+            closeButton.textContent = "Close";
+
+            closeButton.addEventListener(
+                "click",
+                closeUpdateBox
+            );
+
+
+            // Display update form
+            updateTodoContainer.innerHTML = "";
+
+            updateTodoContainer.appendChild(form);
+            updateTodoContainer.appendChild(closeButton);
+
             updateTodoContainer.style.display = "flex";
+
         }
 
+
+        // CLOSE UPDATE FORM
         function closeUpdateBox() {
+
             updateTodoContainer.style.display = "none";
+
+            updateTodoContainer.innerHTML = "";
+
         }
 
-        async function remove(id) {
-            const res = await fetch(`/todo/${id}`, {
-                method: "DELETE"
+
+        // DELETE TODO
+        async function removeTodo(id) {
+
+            try {
+
+                const res = await fetch(`/todo/${id}`, {
+                    method: "DELETE"
+                });
+
+                if (res.ok) {
+
+                    window.location.reload();
+
+                } else {
+
+                    alert("Unable to delete todo.");
+
+                }
+
+            } catch (error) {
+
+                console.error(error);
+
+                alert("Something went wrong.");
+
+            }
+
+        }
+
+
+        // EVENT DELEGATION FOR EDIT AND DELETE
+        document.addEventListener("click", function(event) {
+
+            // Edit button
+            if (event.target.classList.contains("edit-btn")) {
+
+                updateTodo(event.target);
+
+            }
+
+
+            // Remove button
+            if (event.target.classList.contains("remove-btn")) {
+
+                const id = event.target.dataset.id;
+
+                removeTodo(id);
+
+            }
+
+        });
+
+
+        // SEARCH TODOS
+        const searchInput =
+            document.querySelector("#searchInput");
+
+        const todoCards =
+            document.querySelectorAll(".todo");
+
+        const noResults =
+            document.querySelector("#noResults");
+
+
+        searchInput.addEventListener("input", function() {
+
+            const searchValue =
+                searchInput.value.toLowerCase().trim();
+
+            let visibleTodos = 0;
+
+            todoCards.forEach(todo => {
+
+                const title =
+                    todo.querySelector("h3").textContent.toLowerCase();
+
+                const description =
+                    todo.querySelector("p").textContent.toLowerCase();
+
+
+                // Search in title OR description
+                if (
+                    title.includes(searchValue) ||
+                    description.includes(searchValue)
+                ) {
+
+                    todo.style.display = "";
+
+                    visibleTodos++;
+
+                } else {
+
+                    todo.style.display = "none";
+
+                }
+
             });
 
-            if (res.ok) {
-                window.location.reload(); // Reloads the updated list from GET /
+
+            // Show message when no results match
+            if (visibleTodos === 0) {
+
+                noResults.style.display = "block";
+
+            } else {
+
+                noResults.style.display = "none";
+
             }
-        }
+
+        });
+
     </script>
+
 </body>
 </html>

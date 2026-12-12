@@ -1,60 +1,141 @@
+
 * {
-  margin: 0;
-  padding: 0;
-  box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
 }
 
 body {
-  padding-inline: 20px;
-  font-family: Arial, Helvetica, sans-serif;
+    padding-inline: 20px;
+    font-family: Arial, Helvetica, sans-serif;
 }
 
+/* Navbar */
 nav {
-  background-color: rgba(128, 128, 128, 0.624);
-  h1 {
+    background-color: rgba(128, 128, 128, 0.624);
+    margin-block: 10px;
+    padding-block: 10px;
+    border-radius: 10px;
+    position: sticky;
+    top: 10px;
+}
+
+nav h1 {
     display: flex;
     justify-content: center;
     align-items: center;
-  }
-  margin-block: 10px;
-  padding-block: 10px;
-  border-radius: 10px;
-  position: sticky;
-  top: 10px;
 }
 
-.todo-container {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 10px;
-  .todo {
-    display: flex;
-    flex-direction: column;
+
+/* Add Todo and Search */
+.todo-controls {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 15px;
+    margin-block: 20px;
+}
+
+.add-todo,
+.search-todos {
     background-color: rgba(128, 128, 128, 0.624);
     border-radius: 10px;
-    padding: 10px;
-    gap: 20px;
-  }
+    padding: 15px;
 }
 
-.update-todo {
-  display: none;
-  height: 100vh;
-  width: 100vw;
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  transform: translate(-50%, -50%);
-  background-color: rgba(128, 128, 128, 0.624);
-  justify-content: center;
-  align-items: center;
-  flex-direction: column;
-  form {
-    background: white;
+.add-todo h2,
+.search-todos h2 {
+    margin-bottom: 12px;
+}
+
+.add-todo form {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+input,
+textarea {
     padding: 10px;
+    border: 1px solid gray;
+    border-radius: 5px;
+    font-family: inherit;
+}
+
+button {
+    padding: 8px 12px;
+    cursor: pointer;
+    border: 1px solid gray;
+    border-radius: 5px;
+}
+
+.search-todos {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+}
+
+
+/* Todo Cards */
+.todo-container {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 10px;
+
+    .todo {
+        display: flex;
+        flex-direction: column;
+        background-color: rgba(128, 128, 128, 0.624);
+        border-radius: 10px;
+        padding: 10px;
+        gap: 20px;
+    }
+}
+
+
+/* Update Todo */
+.update-todo {
+    display: none;
+    height: 100vh;
+    width: 100vw;
+    position: fixed;
+    top: 0;
+    left: 0;
+    background-color: rgba(128, 128, 128, 0.624);
+    justify-content: center;
+    align-items: center;
+    flex-direction: column;
+}
+
+.update-todo form {
+    background: white;
+    padding: 15px;
     border-radius: 10px;
     display: flex;
     flex-direction: column;
     gap: 10px;
-  }
+}
+
+
+/* No Search Results */
+#noResults {
+    text-align: center;
+    grid-column: 1 / -1;
+}
+
+
+/* Responsive Design */
+@media (max-width: 700px) {
+    .todo-controls {
+        grid-template-columns: 1fr;
+    }
+
+    .todo-container {
+        grid-template-columns: repeat(2, 1fr);
+    }
+}
+
+@media (max-width: 450px) {
+    .todo-container {
+        grid-template-columns: 1fr;
+    }
 }
